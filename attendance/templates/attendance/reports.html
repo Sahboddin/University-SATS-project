@@ -1,0 +1,218 @@
+<!-- templates/attendance/reports.html -->
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<!-- Reports Page -->
+<section id="reports" class="page-section active">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Reports</h1>
+    
+    <!-- Report Filter Form -->
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <form method="GET" action="{% url 'attendance:reports' %}">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Report Type</label>
+                    {{ form.report_type }}
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Month</label>
+                    {{ form.month }}
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Year</label>
+                    {{ form.year }}
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Course</label>
+                    {{ form.course }}
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Student</label>
+                    {{ form.student }}
+                </div>
+                <div class="flex items-end">
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                        <i class="fas fa-filter mr-2"></i>Generate Report
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- Monthly Attendance Report -->
+        {% if monthly_report %}
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Monthly Attendance Report</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Total Records</span>
+                    <span class="font-bold">{{ monthly_report.total_records }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Average Attendance</span>
+                    <span class="font-bold text-green-600">{{ monthly_report.attendance_percentage|floatformat:1 }}%</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Present</span>
+                    <span class="font-bold text-green-600">{{ monthly_report.present_count }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Absent</span>
+                    <span class="font-bold text-red-600">{{ monthly_report.absent_count }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Late</span>
+                    <span class="font-bold text-yellow-600">{{ monthly_report.late_count }}</span>
+                </div>
+            </div>
+            <button class="mt-4 w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition">
+                <i class="fas fa-download mr-2"></i>Download Report
+            </button>
+        </div>
+        {% endif %}
+        
+        <!-- Student Performance Report -->
+        {% if student_performance %}
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Student Performance</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Excellent (90-100%)</span>
+                    <span class="font-bold text-green-600">{{ student_performance.excellent }} students</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Good (75-89%)</span>
+                    <span class="font-bold text-blue-600">{{ student_performance.good }} students</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Average (60-74%)</span>
+                    <span class="font-bold text-yellow-600">{{ student_performance.average }} students</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">Poor (<60%)</span>
+                    <span class="font-bold text-red-600">{{ student_performance.poor }} students</span>
+                </div>
+            </div>
+            <button class="mt-4 w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition">
+                <i class="fas fa-download mr-2"></i>Download Report
+            </button>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Course Report -->
+    {% if course_report %}
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">Course Report</h2>
+        
+        {% if course_report|length > 1 %}
+        <!-- Multiple courses -->
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-4 py-3 text-left">Course Code</th>
+                        <th class="px-4 py-3 text-left">Course Name</th>
+                        <th class="px-4 py-3 text-left">Instructor</th>
+                        <th class="px-4 py-3 text-left">Enrolled Students</th>
+                        <th class="px-4 py-3 text-left">Attendance %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in course_report %}
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-3">{{ report.course.course_code }}</td>
+                        <td class="px-4 py-3">{{ report.course.course_name }}</td>
+                        <td class="px-4 py-3">
+                            {% if report.course.instructor %}
+                                {{ report.course.instructor.user.first_name }} {{ report.course.instructor.user.last_name }}
+                            {% else %}
+                                <span class="text-gray-500">Not assigned</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">{{ report.enrolled_students }}</td>
+                        <td class="px-4 py-3">
+                            {% if report.attendance_percentage >= 90 %}
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">{{ report.attendance_percentage|floatformat:1 }}%</span>
+                            {% elif report.attendance_percentage >= 75 %}
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm">{{ report.attendance_percentage|floatformat:1 }}%</span>
+                            {% elif report.attendance_percentage >= 60 %}
+                                <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-sm">{{ report.attendance_percentage|floatformat:1 }}%</span>
+                            {% else %}
+                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">{{ report.attendance_percentage|floatformat:1 }}%</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <!-- Single course -->
+        {% for report in course_report %}
+        <div class="space-y-3">
+            <div class="flex justify-between items-center">
+                <span class="text-gray-600">Course</span>
+                <span class="font-bold">{{ report.course.course_code }} - {{ report.course.course_name }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-gray-600">Instructor</span>
+                <span class="font-bold">
+                    {% if report.course.instructor %}
+                        {{ report.course.instructor.user.first_name }} {{ report.course.instructor.user.last_name }}
+                    {% else %}
+                        <span class="text-gray-500">Not assigned</span>
+                    {% endif %}
+                </span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-gray-600">Enrolled Students</span>
+                <span class="font-bold">{{ report.enrolled_students }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-gray-600">Attendance Percentage</span>
+                <span class="font-bold">{{ report.attendance_percentage|floatformat:1 }}%</span>
+            </div>
+        </div>
+        {% endfor %}
+        {% endif %}
+        
+        <button class="mt-4 w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition">
+            <i class="fas fa-download mr-2"></i>Download Report
+        </button>
+    </div>
+    {% endif %}
+    
+    <!-- Recent Reports (Placeholder) -->
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">Recent Reports</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-4 py-3 text-left">Report Name</th>
+                        <th class="px-4 py-3 text-left">Generated On</th>
+                        <th class="px-4 py-3 text-left">Generated By</th>
+                        <th class="px-4 py-3 text-left">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-3">Monthly Attendance Report</td>
+                        <td class="px-4 py-3">{% now "Y-m-d" %}</td>
+                        <td class="px-4 py-3">{{ user.get_full_name|default:user.username }}</td>
+                        <td class="px-4 py-3">
+                            <button class="text-blue-600 hover:text-blue-800 mr-2"><i class="fas fa-eye"></i></button>
+                            <button class="text-green-600 hover:text-green-800"><i class="fas fa-download"></i></button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

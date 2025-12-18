@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% block title %}Attendance Management{% endblock %}
+
+{% block content %}
+<!-- Attendance Page -->
+<section id="attendance" class="page-section active">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Attendance Management</h1>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <div class="lg:col-span-2 bg-white rounded-lg shadow-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-800">Mark Attendance</h2>
+                {% if teacher %}
+                <div class="text-sm text-gray-600">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Showing only your assigned courses
+                </div>
+                {% endif %}
+            </div>
+            
+            <form method="POST" id="attendance-form">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label for="{{ form.course.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">Course</label>
+                    {{ form.course }}
+                </div>
+                <div class="mb-4">
+                    <label for="{{ form.date.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                    {{ form.date }}
+                </div>
+                
+                <div class="mt-4 overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="px-4 py-3 text-left">Student ID</th>
+                                <th class="px-4 py-3 text-left">Name</th>
+                                <th class="px-4 py-3 text-center">Present</th>
+                                <th class="px-4 py-3 text-center">Absent</th>
+                                <th class="px-4 py-3 text-center">Late</th>
+                            </tr>
+                        </thead>
+                        <tbody id="students-tbody">
+                            <tr>
+                                <td colspan="5" class="text-center py-4">Select a course to view students</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-4 flex justify-end">
+                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition">
+                        Save Attendance
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Today's Summary</h3>
+            <div class="space-y-4">
+                <div class="flex justify-between items-center p-3 bg-green-50 rounded">
+                    <span class="text-green-700">Present</span>
+                    <span class="font-bold text-green-700">{{ present_count }}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-red-50 rounded">
+                    <span class="text-red-700">Absent</span>
+                    <span class="font-bold text-red-700">{{ absent_count }}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-yellow-50 rounded">
+                    <span class="text-yellow-700">Late</span>
+                    <span class="font-bold text-yellow-700">{{ late_count }}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-blue-50 rounded">
+                    <span class="text-blue-700">Total</span>
+                    <span class="font-bold text-blue-700">{{ total_count }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Simple notification function
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 p-4 rounded-md shadow-lg z-50 ${
+                type === 'success' ? 'bg-green-500 text-white' : 
+                type === 'warning' ? 'bg-yellow-500 text-white' : 
+                'bg-red-500 text-white'
+            }`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        const courseSelect = document.getElementById('id_course');
+        const dateInput = document.getElementById('id_date');
+        const studentsTbody = document.getElementById('students-tbody');
+        const attendanceForm = document.getElementById('attendance-form');
+        
+        // Set today's date as default
+        if (!dateInput.value) {
+            const today = new Date().toISOString().split('T')[0];
+            dateInput.value = today;
+        }
+        
+        courseSelect.addEventListener('change', function() {
+            const courseId = this.value;
+            if (courseId) {
+                // Show loading message
+                studentsTbody.innerHTML = '<tr><td colspan="5" class="text-center py-4">Loading students...</td></tr>';
+                
+                // Use Django's URL template tag to generate the correct URL
+                const url = "{% url 'attendance:students_by_course' 0 %}".replace('0', courseId);
+                
+                fetch(url)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.students && data.students.length > 0) {
+                            let html = '';
+                            data.students.forEach(student => {
+                                html += `
+                                    <tr class="border-b hover:bg-gray-50">
+                                        <td class="px-4 py-3">${student.student_id}</td>
+                                        <td class="px-4 py-3">${student.name}</td>
+                                        <td class="px-4 py-3 text-center"><input type="radio" name="status_${student.id}" value="P" checked></td>
+                                        <td class="px-4 py-3 text-center"><input type="radio" name="status_${student.id}" value="A"></td>
+                                        <td class="px-4 py-3 text-center"><input type="radio" name="status_${student.id}" value="L"></td>
+                                    </tr>
+                                `;
+                            });
+                            studentsTbody.innerHTML = html;
+                        } else {
+                            studentsTbody.innerHTML = '<tr><td colspan="5" class="text-center py-4">No students enrolled in this course</td></tr>';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        studentsTbody.innerHTML = '<tr><td colspan="5" class="text-center py-4">Error loading students</td></tr>';
+                        showNotification('Error loading students', 'error');
+                    });
+            } else {
+                studentsTbody.innerHTML = '<tr><td colspan="5" class="text-center py-4">Select a course to view students</td></tr>';
+            }
+        });
+        
+        attendanceForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const courseId = courseSelect.value;
+            const date = dateInput.value;
+            
+            if (!courseId) {
+                showNotification('Please select a course', 'warning');
+                return;
+            }
+            
+            if (!date) {
+                showNotification('Please select a date', 'warning');
+                return;
+            }
+            
+            // Show saving message
+            const submitButton = this.querySelector('button[type="submit"]');
+            const originalText = submitButton.textContent;
+            submitButton.textContent = 'Saving...';
+            submitButton.disabled = true;
+            
+            const formData = new FormData(this);
+            
+            // Use Django's URL template tag to generate the correct URL
+            const saveUrl = "{% url 'attendance:save_attendance' %}";
+            
+            fetch(saveUrl, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                submitButton.textContent = originalText;
+                submitButton.disabled = false;
+                
+                if (data.success) {
+                    showNotification('Attendance saved successfully', 'success');
+                    // Refresh the page to update the summary
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1000);
+                } else {
+                    showNotification(data.error || 'Error saving attendance', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                submitButton.textContent = originalText;
+                submitButton.disabled = false;
+                showNotification('Error saving attendance', 'error');
+            });
+        });
+    });
+</script>
+{% endblock %}

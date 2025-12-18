@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Students Management{% endblock %}
+
+{% block content %}
+<!-- Students Page -->
+<section id="students" class="page-section active">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Students Management</h1>
+    
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold text-gray-800">All Students</h2>
+            <div class="flex space-x-2">
+                <form method="GET" action="{% url 'attendance:students' %}" class="flex">
+                    <input type="text" name="q" placeholder="Search students..." class="border rounded px-3 py-2" value="{{ request.GET.q }}">
+                    <button type="submit" class="bg-gray-200 text-gray-700 px-3 py-2 rounded hover:bg-gray-300 transition">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+                <a href="{% url 'attendance:student_create' %}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                    <i class="fas fa-plus mr-2"></i>Add Student
+                </a>
+            </div>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-4 py-3 text-left">ID</th>
+                        <th class="px-4 py-3 text-left">Name</th>
+                        <th class="px-4 py-3 text-left">Email</th>
+                        <th class="px-4 py-3 text-left">Phone</th>
+                        <th class="px-4 py-3 text-left">Courses</th>
+                        <th class="px-4 py-3 text-left">Attendance</th>
+                        <th class="px-4 py-3 text-left">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-3">{{ student.student_id }}</td>
+                        <td class="px-4 py-3">{{ student.user.first_name }} {{ student.user.last_name }}</td>
+                        <td class="px-4 py-3">{{ student.user.email }}</td>
+                        <td class="px-4 py-3">{{ student.phone|default:"Not provided" }}</td>
+                        <td class="px-4 py-3">
+                            {% if student.enrollment_count > 0 %}
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm">
+                                    {{ student.enrollment_count }} course{{ student.enrollment_count|pluralize }}
+                                </span>
+                            {% else %}
+                                <span class="text-gray-500">Not enrolled</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            {% if student.calculated_attendance_percentage >= 90 %}
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">{{ student.calculated_attendance_percentage|floatformat:1 }}%</span>
+                            {% elif student.calculated_attendance_percentage >= 75 %}
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm">{{ student.calculated_attendance_percentage|floatformat:1 }}%</span>
+                            {% elif student.calculated_attendance_percentage >= 60 %}
+                                <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-sm">{{ student.calculated_attendance_percentage|floatformat:1 }}%</span>
+                            {% else %}
+                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">{{ student.calculated_attendance_percentage|floatformat:1 }}%</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                          
+                            <a href="{% url 'attendance:student_update' student.pk %}" class="text-green-600 hover:text-green-800 mr-2" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'attendance:student_delete' student.pk %}" class="text-red-600 hover:text-red-800" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4">No students found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

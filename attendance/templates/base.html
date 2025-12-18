@@ -1,0 +1,215 @@
+<!-- templates/base.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Attendance System{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .page-section {
+            display: none;
+        }
+        .page-section.active {
+            display: block;
+        }
+        .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        /* Form styling */
+        input[type="text"], 
+        input[type="email"], 
+        input[type="password"], 
+        input[type="date"], 
+        select, 
+        textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.07);
+        }
+        
+        input[type="text"]:focus, 
+        input[type="email"]:focus, 
+        input[type="password"]:focus, 
+        input[type="date"]:focus, 
+        select:focus, 
+        textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        input[type="radio"] {
+            width: 20px;
+            height: 20px;
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top: 4px solid #3b82f6;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation Bar -->
+    <nav class="bg-blue-700 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-graduation-cap text-2xl"></i>
+                <span class="text-xl font-bold">Attendance System</span>
+            </div>
+            <div class="nav-links flex space-x-4">
+                <a href="{% url 'attendance:dashboard' %}" class="nav-link px-4 py-2 rounded hover:bg-white hover:bg-opacity-20 transition {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" data-page="dashboard">
+                    <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+                </a>
+                <a href="{% url 'attendance:courses' %}" class="nav-link px-4 py-2 rounded hover:bg-white hover:bg-opacity-20 transition {% if request.resolver_match.url_name == 'courses' or 'course_' in request.resolver_match.url_name %}active{% endif %}" data-page="courses">
+                    <i class="fas fa-book mr-2"></i>Courses
+                </a>
+                <a href="{% url 'attendance:attendance' %}" class="nav-link px-4 py-2 rounded hover:bg-white hover:bg-opacity-20 transition {% if request.resolver_match.url_name == 'attendance' %}active{% endif %}" data-page="attendance">
+                    <i class="fas fa-calendar-check mr-2"></i>Attendance
+                </a>
+                <a href="{% url 'attendance:reports' %}" class="nav-link px-4 py-2 rounded hover:bg-white hover:bg-opacity-20 transition {% if request.resolver_match.url_name == 'reports' %}active{% endif %}" data-page="reports">
+                    <i class="fas fa-chart-bar mr-2"></i>Reports
+                </a>
+                <a href="{% url 'attendance:students' %}" class="nav-link px-4 py-2 rounded hover:bg-white hover:bg-opacity-20 transition {% if request.resolver_match.url_name == 'students' or 'student_' in request.resolver_match.url_name %}active{% endif %}" data-page="students">
+                    <i class="fas fa-users mr-2"></i>Students
+                </a>
+                <a href="{% url 'attendance:teachers' %}" class="nav-link px-4 py-2 rounded hover:bg-white hover:bg-opacity-20 transition {% if request.resolver_match.url_name == 'teachers' or 'teacher_' in request.resolver_match.url_name %}active{% endif %}" data-page="teachers">
+                    <i class="fas fa-chalkboard-teacher mr-2"></i>Teachers
+                </a>
+            </div>
+            <div class="flex items-center space-x-2">
+                <div class="relative group">
+                    <i class="fas fa-user-circle text-2xl cursor-pointer"></i>
+                    <div class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 hidden group-hover:block z-10">
+                        <div class="px-4 py-2 border-b">
+                            <p class="text-sm font-medium text-gray-900">{{ user.get_full_name|default:user.username }}</p>
+                            <p class="text-xs text-gray-500">
+                                {% if user.is_staff %}Administrator{% elif user.teacher %}Teacher{% else %}User{% endif %}
+                            </p>
+                        </div>
+                        <a href="{% url 'admin:index' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                            <i class="fas fa-cog mr-2"></i>Admin Panel
+                        </a>
+                        <a href="{% url 'logout' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-6">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="mb-4 p-4 rounded {% if message.tags == 'success' %}bg-green-100 text-green-700{% elif message.tags == 'error' %}bg-red-100 text-red-700{% elif message.tags == 'warning' %}bg-yellow-100 text-yellow-700{% else %}bg-blue-100 text-blue-700{% endif %}">
+                    <div class="flex justify-between items-center">
+                        <span>{{ message }}</span>
+                        <button type="button" class="ml-4 text-lg leading-none" onclick="this.parentElement.parentElement.style.display='none'">&times;</button>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white p-6 mt-12">
+        <div class="container mx-auto text-center">
+            <p>&copy; 2023 Attendance System. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <div class="spinner mx-auto"></div>
+            <p class="mt-2 text-gray-700">Loading...</p>
+        </div>
+    </div>
+
+    <script>
+        // Navigation functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    // Remove active class from all links
+                    navLinks.forEach(l => l.classList.remove('active'));
+                    
+                    // Add active class to clicked link
+                    this.classList.add('active');
+                });
+            });
+            
+            // Show loading overlay for forms
+            const forms = document.querySelectorAll('form');
+            forms.forEach(form => {
+                form.addEventListener('submit', function() {
+                    document.getElementById('loading-overlay').classList.remove('hidden');
+                });
+            });
+            
+            // Hide loading overlay when page loads
+            window.addEventListener('load', function() {
+                document.getElementById('loading-overlay').classList.add('hidden');
+            });
+        });
+        
+        // Function to show loading overlay
+        function showLoading() {
+            document.getElementById('loading-overlay').classList.remove('hidden');
+        }
+        
+        // Function to hide loading overlay
+        function hideLoading() {
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }
+        
+        // Function to show alert message
+        function showAlert(message, type = 'info') {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `mb-4 p-4 rounded ${
+                type === 'success' ? 'bg-green-100 text-green-700' : 
+                type === 'error' ? 'bg-red-100 text-red-700' : 
+                type === 'warning' ? 'bg-yellow-100 text-yellow-700' : 
+                'bg-blue-100 text-blue-700'
+            }`;
+            alertDiv.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <span>${message}</span>
+                    <button type="button" class="ml-4 text-lg leading-none" onclick="this.parentElement.parentElement.style.display='none'">&times;</button>
+                </div>
+            `;
+            
+            const main = document.querySelector('main');
+            main.insertBefore(alertDiv, main.firstChild);
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                alertDiv.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

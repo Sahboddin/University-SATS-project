@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Dashboard Page -->
+<section id="dashboard" class="page-section active">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Dashboard</h1>
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-center">
+                <div class="bg-blue-100 p-4 rounded-full mr-4">
+                    <i class="fas fa-users text-blue-600 text-2xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-gray-600 text-sm">TOTAL STUDENTS</h3>
+                    <p class="text-2xl font-bold text-gray-800">{{ total_students }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-center">
+                <div class="bg-green-100 p-4 rounded-full mr-4">
+                    <i class="fas fa-desktop text-green-600 text-2xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-gray-600 text-sm">TOTAL CLASSES</h3>
+                    <p class="text-2xl font-bold text-gray-800">{{ total_courses }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-center">
+                <div class="bg-orange-100 p-4 rounded-full mr-4">
+                    <i class="fas fa-calendar-check text-orange-600 text-2xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-gray-600 text-sm">TODAY'S ATTENDANCE</h3>
+                    <p class="text-2xl font-bold text-gray-800">{{ today_attendance_percentage|floatformat:0 }}%</p>
+                    <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                        <div class="bg-orange-600 h-2 rounded-full transition-all duration-500" style="width: {{ today_attendance_percentage }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-center">
+                <div class="bg-red-100 p-4 rounded-full mr-4">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-2xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-gray-600 text-sm">TOTAL TEACHERS</h3>
+                    <p class="text-2xl font-bold text-gray-800">{{ total_teachers }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Weekly Attendance Chart -->
+    <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">Weekly Attendance Overview</h2>
+        <div class="relative h-64">
+            <div class="absolute inset-0 flex items-end justify-around px-8" id="weekly-chart">
+                {% for day_data in weekly_data|dictsortreversed:"day" %}
+                <div class="flex flex-col items-center">
+                    <div class="bg-blue-600 w-16 rounded-t transition-all duration-500" style="height: {{ day_data.percentage }}%"></div>
+                    <span class="mt-2 text-sm text-gray-600">{{ day_data.day }}</span>
+                    <span class="text-xs text-gray-500">{{ day_data.percentage|floatformat:0 }}%</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activities -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Recent Attendance -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Recent Attendance</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-4 py-3 text-left">Student</th>
+                            <th class="px-4 py-3 text-left">Course</th>
+                            <th class="px-4 py-3 text-left">Date</th>
+                            <th class="px-4 py-3 text-left">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for attendance in recent_attendances %}
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="px-4 py-3">{{ attendance.student.user.first_name }} {{ attendance.student.user.last_name }}</td>
+                            <td class="px-4 py-3">{{ attendance.course.course_code }}</td>
+                            <td class="px-4 py-3">{{ attendance.date|date:"M d, Y" }}</td>
+                            <td class="px-4 py-3">
+                                {% if attendance.status == 'P' %}
+                                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">Present</span>
+                                {% elif attendance.status == 'A' %}
+                                    <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">Absent</span>
+                                {% else %}
+                                    <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-sm">Late</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4">No attendance records found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-4 text-right">
+                <a href="{% url 'attendance:attendance' %}" class="text-blue-600 hover:text-blue-800">View All</a>
+            </div>
+        </div>
+        
+        <!-- Top Performing Students -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Top Performing Students</h2>
+            <div class="space-y-4">
+                {% for student in top_students %}
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <div class="bg-blue-100 p-2 rounded-full mr-3">
+                            <i class="fas fa-user text-blue-600"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium">{{ student.user.first_name }} {{ student.user.last_name }}</p>
+                            <p class="text-sm text-gray-500">{{ student.student_id }}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <!-- FIX: Use the renamed field -->
+                        <p class="font-bold">{{ student.calculated_attendance_percentage|floatformat:1 }}%</p>
+                        <div class="w-20 bg-gray-200 rounded-full h-2 mt-1">
+                            <!-- FIX: Use the renamed field -->
+                            <div class="bg-green-600 h-2 rounded-full" style="width: {{ student.calculated_attendance_percentage }}%"></div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-gray-500 text-center py-4">No student data available.</p>
+                {% endfor %}
+            </div>
+            <div class="mt-4 text-right">
+                <a href="{% url 'attendance:students' %}" class="text-blue-600 hover:text-blue-800">View All</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Animate the attendance percentage bar on page load
+        setTimeout(() => {
+            const attendanceBar = document.querySelector('.bg-orange-600.h-2.rounded-full');
+            if (attendanceBar) {
+                attendanceBar.style.width = '{{ today_attendance_percentage }}%';
+            }
+        }, 300);
+        
+        // Animate weekly chart bars
+        setTimeout(() => {
+            const chartBars = document.querySelectorAll('#weekly-chart .bg-blue-600');
+            chartBars.forEach((bar, index) => {
+                setTimeout(() => {
+                    const height = bar.style.height;
+                    bar.style.height = '0%';
+                    setTimeout(() => {
+                        bar.style.height = height;
+                    }, 100);
+                }, index * 100);
+            });
+        }, 500);
+    });
+</script>
+{% endblock %}

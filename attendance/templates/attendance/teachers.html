@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Teachers Management{% endblock %}
+
+{% block content %}
+<!-- Teachers Page -->
+<section id="teachers" class="page-section active">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Teachers Management</h1>
+    
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold text-gray-800">All Teachers</h2>
+            <div class="flex space-x-2">
+                <form method="GET" action="{% url 'attendance:teachers' %}" class="flex">
+                    <input type="text" name="q" placeholder="Search teachers..." class="border rounded px-3 py-2" value="{{ request.GET.q }}">
+                    <button type="submit" class="bg-gray-200 text-gray-700 px-3 py-2 rounded hover:bg-gray-300 transition">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+                <a href="{% url 'attendance:teacher_create' %}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                    <i class="fas fa-plus mr-2"></i>Add Teacher
+                </a>
+            </div>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-4 py-3 text-left">ID</th>
+                        <th class="px-4 py-3 text-left">Name</th>
+                        <th class="px-4 py-3 text-left">Email</th>
+                        <th class="px-4 py-3 text-left">Department</th>
+                        <th class="px-4 py-3 text-left">Courses</th>
+                        <th class="px-4 py-3 text-left">Students</th>
+                        <th class="px-4 py-3 text-left">Status</th>
+                        <th class="px-4 py-3 text-left">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for teacher in teachers %}
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-3">{{ teacher.teacher_id }}</td>
+                        <td class="px-4 py-3">{{ teacher.user.first_name }} {{ teacher.user.last_name }}</td>
+                        <td class="px-4 py-3">{{ teacher.user.email }}</td>
+                        <td class="px-4 py-3">{{ teacher.department|default:"Not specified" }}</td>
+                        <td class="px-4 py-3">
+                            {% if teacher.course_count > 0 %}
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm">
+                                    {{ teacher.course_count }} course{{ teacher.course_count|pluralize }}
+                                </span>
+                            {% else %}
+                                <span class="text-gray-500">No courses</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            {% if teacher.total_students > 0 %}
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">
+                                    {{ teacher.total_students }} student{{ teacher.total_students|pluralize }}
+                                </span>
+                            {% else %}
+                                <span class="text-gray-500">No students</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">Active</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <a href="{% url 'attendance:teacher_update' teacher.pk %}" class="text-green-600 hover:text-green-800 mr-2" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'attendance:teacher_delete' teacher.pk %}" class="text-red-600 hover:text-red-800" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4">No teachers found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

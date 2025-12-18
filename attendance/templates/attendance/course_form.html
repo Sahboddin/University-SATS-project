@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section id="courses" class="page-section active">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">{{ title }}</h1>
+    
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <form method="POST">
+            {% csrf_token %}
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="{{ form.course_code.id_for_label }}">
+                            Course Code
+                        </label>
+                        {{ form.course_code }}
+                        {% if form.course_code.errors %}
+                            <div class="text-red-500 text-xs mt-1">
+                                {{ form.course_code.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="{{ form.course_name.id_for_label }}">
+                            Course Name
+                        </label>
+                        {{ form.course_name }}
+                        {% if form.course_name.errors %}
+                            <div class="text-red-500 text-xs mt-1">
+                                {{ form.course_name.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="{{ form.instructor.id_for_label }}">
+                            Instructor
+                        </label>
+                        {{ form.instructor }}
+                        {% if form.instructor.errors %}
+                            <div class="text-red-500 text-xs mt-1">
+                                {{ form.instructor.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="{{ form.schedule.id_for_label }}">
+                            Schedule
+                        </label>
+                        {{ form.schedule }}
+                        {% if form.schedule.errors %}
+                            <div class="text-red-500 text-xs mt-1">
+                                {{ form.schedule.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-end mt-6">
+                <a href="{% url 'attendance:courses' %}" class="bg-gray-500 text-white px-6 py-2 rounded hover:bg-gray-600 transition mr-2">
+                    Cancel
+                </a>
+                <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition">
+                    Save Course
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
